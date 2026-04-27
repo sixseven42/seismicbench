@@ -3,1013 +3,365 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>SeismicBench — Exploration Geophysics Benchmark</title>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<title>BenchHub — ML Benchmark Leaderboard</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
 <style>
   :root {
-    --bg: #070b14;
-    --bg2: #0d1524;
-    --bg3: #111d30;
-    --border: rgba(100,160,255,0.12);
-    --accent: #3b82f6;
-    --accent2: #06b6d4;
-    --accent3: #8b5cf6;
-    --gold: #f59e0b;
-    --text: #e2eaf8;
-    --text2: #8aa3c8;
-    --text3: #4a6080;
-    --glow: rgba(59,130,246,0.15);
+    --bg: #f7f7f5;
+    --surface: #ffffff;
+    --border: #e2e2dc;
+    --text: #1a1a18;
+    --text-muted: #6b6b63;
+    --accent: #21b8a3;
+    --accent-dark: #178a79;
+    --accent-bg: #e8f9f6;
+    --tag-bg: #f0f0ec;
+    --rank1: #f59e0b;
+    --rank2: #94a3b8;
+    --rank3: #a97c50;
+    --mono: 'IBM Plex Mono', monospace;
+    --sans: 'IBM Plex Sans', sans-serif;
+    --shadow: 0 1px 3px rgba(0,0,0,0.07), 0 1px 2px rgba(0,0,0,0.04);
+    --shadow-md: 0 4px 12px rgba(0,0,0,0.08), 0 2px 4px rgba(0,0,0,0.04);
   }
-
-  * { margin: 0; padding: 0; box-sizing: border-box; }
-
-  body {
-    background: var(--bg);
-    color: var(--text);
-    font-family: 'DM Sans', sans-serif;
-    min-height: 100vh;
-    overflow-x: hidden;
-  }
-
-  /* Seismic wave background */
-  body::before {
-    content: '';
-    position: fixed;
-    inset: 0;
-    background:
-      radial-gradient(ellipse 80% 50% at 20% 10%, rgba(59,130,246,0.06) 0%, transparent 60%),
-      radial-gradient(ellipse 60% 40% at 80% 80%, rgba(139,92,246,0.05) 0%, transparent 60%);
-    pointer-events: none;
-    z-index: 0;
-  }
-
-  /* Animated seismic lines */
-  .seismic-bg {
-    position: fixed;
-    inset: 0;
-    z-index: 0;
-    pointer-events: none;
-    overflow: hidden;
-    opacity: 0.18;
-  }
-  .seismic-bg svg { width: 100%; height: 100%; }
-
-  /* NAV */
-  nav {
-    position: sticky;
-    top: 0;
-    z-index: 100;
-    background: rgba(7,11,20,0.85);
-    backdrop-filter: blur(16px);
-    border-bottom: 1px solid var(--border);
-    padding: 0 2.5rem;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    height: 60px;
-  }
-  .nav-logo {
-    font-family: 'Syne', sans-serif;
-    font-weight: 800;
-    font-size: 1.15rem;
-    letter-spacing: -0.02em;
-    color: var(--text);
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-  }
-  .nav-logo span { color: var(--accent); }
-  .nav-links { display: flex; gap: 0.25rem; }
-  .nav-links a {
-    color: var(--text2);
-    text-decoration: none;
-    font-size: 0.85rem;
-    font-weight: 500;
-    padding: 0.4rem 0.9rem;
-    border-radius: 6px;
-    transition: all 0.2s;
-    letter-spacing: 0.01em;
-  }
-  .nav-links a:hover, .nav-links a.active {
-    color: var(--text);
-    background: var(--bg3);
-  }
-  .nav-badge {
-    font-family: 'DM Mono', monospace;
-    font-size: 0.7rem;
-    background: rgba(59,130,246,0.15);
-    color: var(--accent);
-    border: 1px solid rgba(59,130,246,0.3);
-    padding: 0.2rem 0.6rem;
-    border-radius: 20px;
-    letter-spacing: 0.05em;
-  }
-
-  /* HERO */
-  .hero {
-    position: relative;
-    z-index: 1;
-    padding: 5rem 2.5rem 3rem;
-    max-width: 1200px;
-    margin: 0 auto;
-  }
-  .hero-tag {
-    font-family: 'DM Mono', monospace;
-    font-size: 0.72rem;
-    color: var(--accent2);
-    letter-spacing: 0.15em;
-    text-transform: uppercase;
-    margin-bottom: 1.2rem;
-    display: flex;
-    align-items: center;
-    gap: 0.6rem;
-  }
-  .hero-tag::before {
-    content: '';
-    width: 24px; height: 1px;
-    background: var(--accent2);
-    display: inline-block;
-  }
-  .hero h1 {
-    font-family: 'Syne', sans-serif;
-    font-weight: 800;
-    font-size: clamp(2.2rem, 5vw, 3.8rem);
-    line-height: 1.08;
-    letter-spacing: -0.03em;
-    margin-bottom: 1.2rem;
-    background: linear-gradient(135deg, #e2eaf8 0%, #93c5fd 50%, #a78bfa 100%);
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-    background-clip: text;
-  }
-  .hero p {
-    font-size: 1.05rem;
-    color: var(--text2);
-    max-width: 560px;
-    line-height: 1.7;
-    margin-bottom: 2rem;
-    font-weight: 300;
-  }
-  .hero-actions { display: flex; gap: 0.75rem; flex-wrap: wrap; }
-  .btn {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.5rem;
-    padding: 0.65rem 1.4rem;
-    border-radius: 8px;
-    font-size: 0.875rem;
-    font-weight: 500;
-    cursor: pointer;
-    transition: all 0.2s;
-    text-decoration: none;
-    border: none;
-    font-family: 'DM Sans', sans-serif;
-  }
-  .btn-primary {
-    background: var(--accent);
-    color: white;
-  }
-  .btn-primary:hover { background: #2563eb; transform: translateY(-1px); box-shadow: 0 8px 24px rgba(59,130,246,0.3); }
-  .btn-outline {
-    background: transparent;
-    color: var(--text2);
-    border: 1px solid var(--border);
-  }
-  .btn-outline:hover { border-color: rgba(100,160,255,0.3); color: var(--text); background: var(--bg3); }
-
-  /* STATS */
-  .stats-row {
-    position: relative; z-index: 1;
-    max-width: 1200px;
-    margin: 0 auto 3rem;
-    padding: 0 2.5rem;
-    display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    gap: 1rem;
-  }
-  .stat-card {
-    background: var(--bg2);
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    padding: 1.4rem 1.6rem;
-    transition: border-color 0.2s;
-  }
-  .stat-card:hover { border-color: rgba(100,160,255,0.25); }
-  .stat-num {
-    font-family: 'Syne', sans-serif;
-    font-size: 2rem;
-    font-weight: 700;
-    color: var(--text);
-    margin-bottom: 0.2rem;
-  }
-  .stat-num span { color: var(--accent); }
-  .stat-label { font-size: 0.8rem; color: var(--text3); letter-spacing: 0.03em; }
-
-  /* MAIN CONTENT */
-  .main {
-    position: relative; z-index: 1;
-    max-width: 1200px;
-    margin: 0 auto;
-    padding: 0 2.5rem 5rem;
-  }
-
-  /* SECTION TITLES */
-  .section-header {
-    display: flex;
-    align-items: flex-end;
-    justify-content: space-between;
-    margin-bottom: 1.5rem;
-    padding-bottom: 1rem;
-    border-bottom: 1px solid var(--border);
-  }
-  .section-title {
-    font-family: 'Syne', sans-serif;
-    font-weight: 700;
-    font-size: 1.25rem;
-    letter-spacing: -0.02em;
-    display: flex;
-    align-items: center;
-    gap: 0.6rem;
-  }
-  .section-icon {
-    width: 28px; height: 28px;
-    border-radius: 7px;
-    display: flex; align-items: center; justify-content: center;
-    font-size: 0.85rem;
-  }
-  .icon-blue { background: rgba(59,130,246,0.15); color: var(--accent); }
-  .icon-purple { background: rgba(139,92,246,0.15); color: var(--accent3); }
-  .icon-cyan { background: rgba(6,182,212,0.15); color: var(--accent2); }
-  .icon-gold { background: rgba(245,158,11,0.15); color: var(--gold); }
-
-  /* TABS */
-  .tabs {
-    display: flex;
-    gap: 0.25rem;
-    margin-bottom: 1.5rem;
-    background: var(--bg2);
-    padding: 0.3rem;
-    border-radius: 10px;
-    border: 1px solid var(--border);
-    width: fit-content;
-  }
-  .tab {
-    padding: 0.45rem 1.1rem;
-    border-radius: 7px;
-    font-size: 0.82rem;
-    font-weight: 500;
-    cursor: pointer;
-    transition: all 0.2s;
-    color: var(--text3);
-    border: none;
-    background: none;
-    font-family: 'DM Sans', sans-serif;
-    letter-spacing: 0.01em;
-  }
-  .tab.active {
-    background: var(--bg3);
-    color: var(--text);
-    border: 1px solid var(--border);
-  }
-  .tab:hover:not(.active) { color: var(--text2); }
-
-  /* LEADERBOARD TABLE */
-  .table-wrap {
-    background: var(--bg2);
-    border: 1px solid var(--border);
-    border-radius: 14px;
-    overflow: hidden;
-  }
-  table {
-    width: 100%;
-    border-collapse: collapse;
-    font-size: 0.865rem;
-  }
-  thead { background: var(--bg3); }
-  th {
-    padding: 0.85rem 1.1rem;
-    text-align: left;
-    font-family: 'DM Mono', monospace;
-    font-size: 0.72rem;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    color: var(--text3);
-    font-weight: 500;
-    cursor: pointer;
-    user-select: none;
-    white-space: nowrap;
-    transition: color 0.15s;
-  }
-  th:hover { color: var(--text2); }
-  th.sorted { color: var(--accent); }
-  td {
-    padding: 0.9rem 1.1rem;
-    border-top: 1px solid var(--border);
-    vertical-align: middle;
-  }
-  tr:hover td { background: rgba(59,130,246,0.03); }
-
-  .rank {
-    font-family: 'DM Mono', monospace;
-    font-size: 0.8rem;
-    color: var(--text3);
-    width: 36px;
-  }
-  .rank-1 { color: var(--gold); font-weight: 700; }
-  .rank-2 { color: #94a3b8; font-weight: 600; }
-  .rank-3 { color: #c97c2e; font-weight: 600; }
-
-  .model-name {
-    font-weight: 500;
-    color: var(--text);
-    font-size: 0.9rem;
-  }
-  .model-meta {
-    font-size: 0.75rem;
-    color: var(--text3);
-    margin-top: 0.2rem;
-    font-family: 'DM Mono', monospace;
-  }
-
-  .score-pill {
-    font-family: 'DM Mono', monospace;
-    font-size: 0.82rem;
-    padding: 0.25rem 0.6rem;
-    border-radius: 6px;
-    font-weight: 500;
-    display: inline-block;
-  }
-  .score-high { background: rgba(59,130,246,0.12); color: #93c5fd; }
-  .score-mid  { background: rgba(6,182,212,0.1);  color: #67e8f9; }
-  .score-low  { background: rgba(139,92,246,0.1); color: #c4b5fd; }
-
-  .score-bar-wrap {
-    display: flex; align-items: center; gap: 0.6rem;
-  }
-  .score-bar {
-    height: 4px; border-radius: 4px;
-    background: rgba(255,255,255,0.06);
-    flex: 1; min-width: 60px; position: relative; overflow: hidden;
-  }
-  .score-bar-fill {
-    position: absolute; top: 0; left: 0; bottom: 0;
-    border-radius: 4px;
-    background: linear-gradient(90deg, var(--accent), var(--accent2));
-    transition: width 0.6s cubic-bezier(0.4,0,0.2,1);
-  }
-
-  .tag {
-    font-size: 0.7rem;
-    padding: 0.2rem 0.5rem;
-    border-radius: 4px;
-    font-family: 'DM Mono', monospace;
-    letter-spacing: 0.03em;
-    border: 1px solid transparent;
-  }
-  .tag-dl  { background: rgba(59,130,246,0.1); color: #93c5fd; border-color: rgba(59,130,246,0.2); }
-  .tag-cls { background: rgba(139,92,246,0.1); color: #c4b5fd; border-color: rgba(139,92,246,0.2); }
-  .tag-trad{ background: rgba(6,182,212,0.1);  color: #67e8f9; border-color: rgba(6,182,212,0.2); }
-
-  /* CHARTS GRID */
-  .charts-grid {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 1.25rem;
-    margin-bottom: 3rem;
-  }
-  .chart-card {
-    background: var(--bg2);
-    border: 1px solid var(--border);
-    border-radius: 14px;
-    padding: 1.5rem;
-  }
-  .chart-card.full { grid-column: 1 / -1; }
-  .chart-title {
-    font-family: 'Syne', sans-serif;
-    font-size: 0.95rem;
-    font-weight: 600;
-    color: var(--text);
-    margin-bottom: 0.3rem;
-  }
-  .chart-sub {
-    font-size: 0.78rem;
-    color: var(--text3);
-    margin-bottom: 1.2rem;
-    font-family: 'DM Mono', monospace;
-  }
-  .chart-container { position: relative; }
-
-  /* PAPERS */
-  .papers-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
-    gap: 1rem;
-  }
-  .paper-card {
-    background: var(--bg2);
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    padding: 1.4rem;
-    transition: all 0.2s;
-    cursor: pointer;
-  }
-  .paper-card:hover {
-    border-color: rgba(100,160,255,0.25);
-    transform: translateY(-2px);
-    box-shadow: 0 12px 32px rgba(0,0,0,0.3);
-  }
-  .paper-venue {
-    font-family: 'DM Mono', monospace;
-    font-size: 0.7rem;
-    color: var(--accent2);
-    letter-spacing: 0.08em;
-    margin-bottom: 0.6rem;
-    text-transform: uppercase;
-  }
-  .paper-title {
-    font-family: 'Syne', sans-serif;
-    font-size: 0.95rem;
-    font-weight: 600;
-    line-height: 1.4;
-    margin-bottom: 0.5rem;
-    color: var(--text);
-  }
-  .paper-authors {
-    font-size: 0.78rem;
-    color: var(--text3);
-    margin-bottom: 0.9rem;
-    font-style: italic;
-  }
-  .paper-footer {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-  }
-  .paper-score {
-    font-family: 'DM Mono', monospace;
-    font-size: 0.8rem;
-    color: var(--accent);
-    display: flex; align-items: center; gap: 0.4rem;
-  }
-  .paper-links { display: flex; gap: 0.5rem; }
-  .paper-link {
-    font-size: 0.72rem;
-    padding: 0.25rem 0.6rem;
-    border-radius: 5px;
-    background: var(--bg3);
-    color: var(--text2);
-    text-decoration: none;
-    border: 1px solid var(--border);
-    font-family: 'DM Mono', monospace;
-    transition: all 0.15s;
-  }
-  .paper-link:hover { color: var(--accent); border-color: rgba(59,130,246,0.3); }
-
-  /* SUBMIT SECTION */
-  .submit-card {
-    background: linear-gradient(135deg, rgba(59,130,246,0.08) 0%, rgba(139,92,246,0.06) 100%);
-    border: 1px solid rgba(59,130,246,0.2);
-    border-radius: 14px;
-    padding: 2rem 2.5rem;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 2rem;
-    margin-bottom: 3rem;
-  }
-  .submit-text h3 {
-    font-family: 'Syne', sans-serif;
-    font-size: 1.1rem;
-    font-weight: 700;
-    margin-bottom: 0.4rem;
-  }
-  .submit-text p { font-size: 0.85rem; color: var(--text2); line-height: 1.5; }
-  .submit-steps {
-    display: flex; flex-direction: column; gap: 0.4rem;
-    font-size: 0.8rem; color: var(--text2);
-    font-family: 'DM Mono', monospace;
-    min-width: 240px;
-  }
-  .submit-step { display: flex; align-items: center; gap: 0.6rem; }
-  .step-num {
-    width: 20px; height: 20px;
-    border-radius: 50%;
-    background: rgba(59,130,246,0.2);
-    color: var(--accent);
-    font-size: 0.65rem;
-    display: flex; align-items: center; justify-content: center;
-    flex-shrink: 0;
-    font-weight: 700;
-  }
-
-  /* FOOTER */
-  footer {
-    position: relative; z-index: 1;
-    border-top: 1px solid var(--border);
-    padding: 2rem 2.5rem;
-    max-width: 1200px;
-    margin: 0 auto;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    font-size: 0.8rem;
-    color: var(--text3);
-    font-family: 'DM Mono', monospace;
-  }
-
-  /* SECTION SPACING */
-  .section { margin-bottom: 3.5rem; }
-
-  /* SORT ARROW */
-  .sort-arrow { display: inline-block; margin-left: 4px; opacity: 0.5; }
-  th.sorted .sort-arrow { opacity: 1; }
-
-  /* Responsive */
-  @media (max-width: 768px) {
-    .stats-row { grid-template-columns: repeat(2, 1fr); }
-    .charts-grid { grid-template-columns: 1fr; }
-    .submit-card { flex-direction: column; }
-    .submit-steps { min-width: auto; }
-    nav { padding: 0 1rem; }
-    .main, .hero, .stats-row { padding-left: 1rem; padding-right: 1rem; }
-  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: var(--sans); background: var(--bg); color: var(--text); font-size: 14px; line-height: 1.6; }
+  nav { background: var(--surface); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 100; }
+  .nav-inner { max-width: 1200px; margin: 0 auto; padding: 0 24px; height: 52px; display: flex; align-items: center; gap: 32px; }
+  .logo { font-family: var(--mono); font-weight: 600; font-size: 16px; color: var(--text); text-decoration: none; letter-spacing: -0.5px; }
+  .logo span { color: var(--accent); }
+  .nav-links { display: flex; gap: 4px; list-style: none; flex: 1; }
+  .nav-links a { padding: 6px 12px; border-radius: 6px; text-decoration: none; color: var(--text-muted); font-size: 13px; font-weight: 500; transition: all 0.15s; cursor: pointer; }
+  .nav-links a:hover, .nav-links a.active { color: var(--text); background: var(--tag-bg); }
+  .nav-links a.active { color: var(--accent); }
+  .nav-search { display: flex; align-items: center; gap: 8px; background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 6px 12px; width: 220px; }
+  .nav-search input { border: none; background: none; outline: none; font-family: var(--sans); font-size: 13px; color: var(--text); width: 100%; }
+  .nav-search input::placeholder { color: var(--text-muted); }
+  .page { max-width: 1200px; margin: 0 auto; padding: 28px 24px; }
+  .tabs { display: flex; gap: 0; border-bottom: 2px solid var(--border); margin-bottom: 28px; }
+  .tab { padding: 10px 20px; cursor: pointer; font-size: 13px; font-weight: 500; color: var(--text-muted); border-bottom: 2px solid transparent; margin-bottom: -2px; transition: all 0.15s; display: flex; align-items: center; gap: 8px; }
+  .tab:hover { color: var(--text); }
+  .tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+  .tab-count { background: var(--tag-bg); color: var(--text-muted); font-family: var(--mono); font-size: 11px; padding: 1px 6px; border-radius: 10px; }
+  .tab.active .tab-count { background: var(--accent-bg); color: var(--accent); }
+  .tab-panel { display: none; }
+  .tab-panel.active { display: block; }
+  .section-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+  .section-title { font-size: 18px; font-weight: 600; letter-spacing: -0.3px; }
+  .section-sub { font-size: 13px; color: var(--text-muted); margin-top: 2px; }
+  .btn { display: inline-flex; align-items: center; gap: 6px; padding: 7px 14px; border-radius: 7px; font-size: 12px; font-weight: 500; cursor: pointer; border: 1px solid var(--border); background: var(--surface); color: var(--text); text-decoration: none; transition: all 0.15s; }
+  .btn:hover { border-color: var(--accent); color: var(--accent); }
+  .btn-accent { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .btn-accent:hover { background: var(--accent-dark); border-color: var(--accent-dark); color: #fff; }
+  .leaderboard-wrap { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; box-shadow: var(--shadow); margin-bottom: 28px; }
+  .leaderboard-header { padding: 16px 20px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; }
+  .lb-title { font-size: 14px; font-weight: 600; }
+  .lb-meta { font-size: 12px; color: var(--text-muted); font-family: var(--mono); }
+  .filter-row { display: flex; gap: 8px; padding: 12px 20px; border-bottom: 1px solid var(--border); background: var(--bg); flex-wrap: wrap; align-items: center; }
+  .filter-chip { padding: 4px 12px; border-radius: 20px; font-size: 12px; font-weight: 500; cursor: pointer; border: 1px solid var(--border); background: var(--surface); color: var(--text-muted); transition: all 0.15s; }
+  .filter-chip:hover { border-color: var(--accent); color: var(--accent); }
+  .filter-chip.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+  table { width: 100%; border-collapse: collapse; }
+  thead th { padding: 10px 16px; text-align: left; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; color: var(--text-muted); background: var(--bg); border-bottom: 1px solid var(--border); cursor: pointer; user-select: none; white-space: nowrap; }
+  thead th:hover { color: var(--text); }
+  thead th.sort-active { color: var(--accent); }
+  tbody tr { border-bottom: 1px solid var(--border); transition: background 0.1s; }
+  tbody tr:last-child { border-bottom: none; }
+  tbody tr:hover { background: var(--accent-bg); }
+  td { padding: 12px 16px; font-size: 13px; vertical-align: middle; }
+  .rank-cell { font-family: var(--mono); font-weight: 600; font-size: 13px; width: 48px; text-align: center; }
+  .rank-1 { color: var(--rank1); }
+  .rank-2 { color: var(--rank2); }
+  .rank-3 { color: var(--rank3); }
+  .model-cell { min-width: 200px; }
+  .model-name { font-weight: 600; color: var(--text); font-size: 13px; }
+  .model-org { font-size: 11px; color: var(--text-muted); margin-top: 1px; }
+  .score-cell { font-family: var(--mono); font-weight: 600; font-size: 14px; color: var(--text); }
+  .score-best { color: var(--accent); }
+  .bar-cell { width: 120px; }
+  .bar-bg { height: 6px; background: var(--tag-bg); border-radius: 3px; overflow: hidden; }
+  .bar-fill { height: 100%; background: var(--accent); border-radius: 3px; }
+  .tag { display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 4px; font-size: 11px; font-weight: 500; background: var(--tag-bg); color: var(--text-muted); margin-right: 4px; }
+  .tag-open { background: #ecfdf5; color: #059669; }
+  .tag-closed { background: #fef2f2; color: #dc2626; }
+  .tag-new { background: #eff6ff; color: #2563eb; }
+  .paper-link { display: inline-flex; align-items: center; gap: 4px; color: var(--accent); text-decoration: none; font-size: 12px; font-weight: 500; }
+  .paper-link:hover { text-decoration: underline; }
+  .cards-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 16px; margin-bottom: 28px; }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 20px; box-shadow: var(--shadow); transition: all 0.2s; cursor: pointer; text-decoration: none; color: inherit; display: block; }
+  .card:hover { border-color: var(--accent); box-shadow: var(--shadow-md); transform: translateY(-1px); }
+  .card-top { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 10px; }
+  .card-icon { width: 36px; height: 36px; border-radius: 8px; background: var(--accent-bg); display: flex; align-items: center; justify-content: center; font-size: 18px; }
+  .card-name { font-size: 15px; font-weight: 600; margin-bottom: 4px; letter-spacing: -0.2px; }
+  .card-desc { font-size: 12px; color: var(--text-muted); line-height: 1.5; margin-bottom: 14px; }
+  .card-stats { display: flex; gap: 20px; }
+  .card-stat-val { font-family: var(--mono); font-size: 16px; font-weight: 600; color: var(--text); }
+  .card-stat-label { font-size: 11px; color: var(--text-muted); margin-top: 1px; }
+  .card-tags { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 12px; }
+  .model-list { display: flex; flex-direction: column; gap: 12px; }
+  .model-card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 20px; box-shadow: var(--shadow); display: flex; gap: 20px; align-items: flex-start; transition: all 0.15s; }
+  .model-card:hover { border-color: var(--accent); box-shadow: var(--shadow-md); }
+  .model-avatar { width: 44px; height: 44px; border-radius: 10px; background: linear-gradient(135deg, var(--accent-bg), #dbeafe); display: flex; align-items: center; justify-content: center; font-size: 22px; flex-shrink: 0; }
+  .model-info { flex: 1; }
+  .model-card-name { font-size: 15px; font-weight: 600; margin-bottom: 4px; }
+  .model-card-desc { font-size: 12px; color: var(--text-muted); margin-bottom: 10px; line-height: 1.5; }
+  .model-scores { display: flex; gap: 24px; flex-wrap: wrap; }
+  .model-score-val { font-family: var(--mono); font-size: 15px; font-weight: 600; }
+  .model-score-task { font-size: 11px; color: var(--text-muted); }
+  .paper-list { display: flex; flex-direction: column; gap: 12px; }
+  .paper-card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 20px; box-shadow: var(--shadow); transition: border-color 0.15s; }
+  .paper-card:hover { border-color: var(--accent); }
+  .paper-card-title { font-size: 15px; font-weight: 600; margin-bottom: 6px; color: var(--text); letter-spacing: -0.2px; line-height: 1.4; }
+  .paper-card-authors { font-size: 12px; color: var(--text-muted); margin-bottom: 8px; }
+  .paper-card-abstract { font-size: 13px; color: var(--text); line-height: 1.6; margin-bottom: 12px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .paper-card-footer { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .paper-meta { font-size: 11px; color: var(--text-muted); font-family: var(--mono); }
+  .hero { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 32px; margin-bottom: 28px; box-shadow: var(--shadow); display: flex; align-items: center; justify-content: space-between; gap: 24px; }
+  .hero-title { font-size: 24px; font-weight: 600; letter-spacing: -0.5px; margin-bottom: 8px; }
+  .hero-sub { color: var(--text-muted); font-size: 14px; max-width: 520px; line-height: 1.6; margin-bottom: 16px; }
+  .hero-stats { display: flex; gap: 32px; }
+  .hero-stat-val { font-family: var(--mono); font-size: 22px; font-weight: 600; color: var(--accent); }
+  .hero-stat-label { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+  .metric-toggle { display: flex; gap: 4px; background: var(--tag-bg); border-radius: 8px; padding: 3px; }
+  .metric-btn { padding: 4px 12px; border-radius: 6px; font-size: 12px; font-weight: 500; cursor: pointer; border: none; background: none; color: var(--text-muted); font-family: var(--sans); transition: all 0.15s; }
+  .metric-btn.active { background: var(--surface); color: var(--text); box-shadow: 0 1px 3px rgba(0,0,0,0.08); }
+  .sota-badge { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; background: linear-gradient(135deg, #fef3c7, #fde68a); color: #92400e; border-radius: 20px; font-size: 10px; font-weight: 700; letter-spacing: 0.3px; text-transform: uppercase; }
+  @media (max-width: 768px) { .nav-search { display: none; } .hero { flex-direction: column; } .hero-stats { gap: 20px; } .bar-cell { display: none; } }
 </style>
 </head>
 <body>
-
-<!-- Seismic wave SVG background -->
-<div class="seismic-bg">
-  <svg viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
-    <defs>
-      <filter id="glow"><feGaussianBlur stdDeviation="2" result="blur"/><feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
-    </defs>
-    <!-- Seismic-style horizontal wiggle traces -->
-    <g stroke="#3b82f6" stroke-width="1" fill="none" filter="url(#glow)">
-      <path d="M0,100 Q60,100 80,88 Q100,76 120,100 Q140,124 160,100 Q180,76 200,100 Q220,124 240,100 Q260,76 280,100 Q300,124 320,100 Q340,76 360,100 Q380,124 400,100 Q420,76 440,100 Q460,124 480,100 Q500,76 520,100 Q540,124 560,100 Q580,76 600,100 Q620,124 640,100 Q660,76 680,100 Q700,124 720,100 Q740,76 760,100 Q780,124 800,100 Q820,76 840,100 Q860,124 880,100 Q900,76 920,100 Q940,124 960,100 Q980,76 1000,100 Q1020,124 1040,100 Q1060,76 1080,100 Q1100,124 1120,100 Q1140,76 1160,100 Q1180,124 1200,100 Q1220,76 1240,100 Q1260,124 1280,100 Q1300,76 1320,100 Q1340,124 1360,100 Q1380,76 1440,100"/>
-      <path d="M0,200 Q40,200 60,175 Q80,150 100,190 Q120,230 140,200 Q160,170 180,200 Q200,230 220,200 Q240,170 260,200 Q280,230 300,200 Q320,170 340,200 Q360,230 380,200 Q400,170 420,200 Q440,230 460,200 Q480,170 500,200 Q520,230 540,200 Q560,170 580,200 Q600,230 620,200 Q640,170 660,200 Q680,230 700,200 Q720,170 740,200 Q760,230 780,200 Q800,170 820,200 Q840,230 860,200 Q880,170 900,200 Q920,230 940,200 Q960,170 980,200 Q1000,230 1020,200 Q1040,170 1060,200 Q1080,230 1100,200 Q1120,170 1140,200 Q1160,230 1180,200 Q1200,170 1220,200 Q1240,230 1260,200 Q1280,170 1300,200 Q1320,230 1440,200"/>
-      <path d="M0,320 Q30,320 50,295 Q70,270 90,340 Q110,410 130,320 Q150,230 170,320 Q190,410 210,320 Q230,270 250,320 Q270,370 290,320 Q310,270 330,320 Q350,370 370,320 Q390,270 410,320 Q430,370 450,320 Q470,270 490,320 Q510,370 530,320 Q550,270 570,320 Q590,370 610,320 Q630,270 650,320 Q670,370 690,320 Q710,270 730,320 Q750,370 770,320 Q790,270 810,320 Q830,370 850,320 Q870,270 890,320 Q910,370 930,320 Q950,270 970,320 Q990,370 1010,320 Q1030,270 1050,320 Q1070,370 1090,320 Q1110,270 1130,320 Q1150,370 1170,320 Q1190,270 1210,320 Q1230,370 1250,320 Q1270,270 1440,320"/>
-      <path d="M0,450 Q50,450 70,420 Q90,390 110,450 Q130,510 150,450 Q170,390 190,450 Q210,510 230,450 Q250,390 270,450 Q290,510 310,450 Q330,390 350,450 Q370,510 390,450 Q410,390 430,450 Q450,510 470,450 Q490,390 510,450 Q530,510 550,450 Q570,390 590,450 Q610,510 630,450 Q650,390 670,450 Q690,510 710,450 Q730,390 750,450 Q770,510 790,450 Q810,390 830,450 Q850,510 870,450 Q890,390 910,450 Q930,510 950,450 Q970,390 990,450 Q1010,510 1030,450 Q1050,390 1070,450 Q1090,510 1110,450 Q1130,390 1150,450 Q1170,510 1190,450 Q1210,390 1230,450 Q1250,510 1440,450"/>
-      <path d="M0,600 Q40,600 60,570 Q80,540 100,580 Q120,620 140,600 Q160,580 180,600 Q200,620 220,600 Q240,580 260,600 Q280,620 300,600 Q320,575 340,600 Q360,625 380,600 Q400,575 420,600 Q440,625 460,600 Q480,575 500,600 Q520,625 540,600 Q560,575 580,600 Q600,625 620,600 Q640,575 660,600 Q680,625 700,600 Q720,575 740,600 Q760,625 780,600 Q800,575 820,600 Q840,625 860,600 Q880,575 900,600 Q920,625 940,600 Q960,575 980,600 Q1000,625 1020,600 Q1040,575 1060,600 Q1080,625 1100,600 Q1120,575 1140,600 Q1160,625 1180,600 Q1200,575 1440,600"/>
-      <path d="M0,750 Q35,750 55,730 Q75,710 95,750 Q115,790 135,750 Q155,710 175,750 Q195,790 215,750 Q235,710 255,750 Q275,790 295,750 Q315,710 335,750 Q355,790 375,750 Q395,710 415,750 Q435,790 455,750 Q475,710 495,750 Q515,790 535,750 Q555,710 575,750 Q595,790 615,750 Q635,710 655,750 Q675,790 695,750 Q715,710 735,750 Q755,790 775,750 Q795,710 815,750 Q835,790 855,750 Q875,710 895,750 Q915,790 935,750 Q955,710 975,750 Q995,790 1015,750 Q1035,710 1055,750 Q1075,790 1095,750 Q1115,710 1135,750 Q1155,790 1175,750 Q1195,710 1440,750"/>
-    </g>
-  </svg>
-</div>
-
-<!-- NAV -->
 <nav>
-  <div class="nav-logo">⬡ <span>Seismic</span>Bench</div>
-  <div class="nav-links">
-    <a href="#leaderboard" class="active">Leaderboard</a>
-    <a href="#charts">Visualize</a>
-    <a href="#papers">Papers</a>
-    <a href="#submit">Submit</a>
-    <a href="https://github.com" target="_blank">GitHub ↗</a>
+  <div class="nav-inner">
+    <a class="logo" href="#">Bench<span>Hub</span></a>
+    <ul class="nav-links">
+      <li><a class="active" onclick="switchTab('leaderboard');setNavActive(this)">Leaderboard</a></li>
+      <li><a onclick="switchTab('benchmarks');setNavActive(this)">Benchmarks</a></li>
+      <li><a onclick="switchTab('models');setNavActive(this)">Models</a></li>
+      <li><a onclick="switchTab('papers');setNavActive(this)">Papers</a></li>
+    </ul>
+    <div class="nav-search">
+      <svg width="13" height="13" viewBox="0 0 20 20" fill="none"><circle cx="9" cy="9" r="7" stroke="#9ca3af" stroke-width="2"/><path d="m15 15 4 4" stroke="#9ca3af" stroke-width="2" stroke-linecap="round"/></svg>
+      <input type="text" placeholder="Search models, benchmarks…">
+    </div>
   </div>
-  <span class="nav-badge">v1.0</span>
 </nav>
 
-<!-- HERO -->
-<div class="hero">
-  <div class="hero-tag">Exploration Geophysics · Deep Learning · Open Benchmark</div>
-  <h1>Benchmark for Seismic<br>Data Processing</h1>
-  <p>A standardized evaluation suite for deep learning methods in seismic denoising, interpolation, and data reconstruction. Reproducible, open, and community-driven.</p>
-  <div class="hero-actions">
-    <a href="#leaderboard" class="btn btn-primary">📊 View Leaderboard</a>
-    <a href="https://github.com" class="btn btn-outline">📄 Paper (arXiv)</a>
-    <a href="https://github.com" class="btn btn-outline">🗂 Download Dataset</a>
-    <a href="#submit" class="btn btn-outline">＋ Submit Results</a>
-  </div>
-</div>
-
-<!-- STATS -->
-<div class="stats-row">
-  <div class="stat-card">
-    <div class="stat-num">12<span>+</span></div>
-    <div class="stat-label">Methods Evaluated</div>
-  </div>
-  <div class="stat-card">
-    <div class="stat-num">3</div>
-    <div class="stat-label">Task Categories</div>
-  </div>
-  <div class="stat-card">
-    <div class="stat-num">5<span>K</span></div>
-    <div class="stat-label">Test Samples</div>
-  </div>
-  <div class="stat-card">
-    <div class="stat-num">2025</div>
-    <div class="stat-label">Last Updated</div>
-  </div>
-</div>
-
-<!-- MAIN -->
-<div class="main">
-
-  <!-- ===== LEADERBOARD ===== -->
-  <div class="section" id="leaderboard">
-    <div class="section-header">
-      <div class="section-title">
-        <div class="section-icon icon-gold">🏆</div>
-        Leaderboard
-      </div>
-      <div class="tabs" id="taskTabs">
-        <button class="tab active" onclick="filterTable('all', this)">All Tasks</button>
-        <button class="tab" onclick="filterTable('denoising', this)">Denoising</button>
-        <button class="tab" onclick="filterTable('interpolation', this)">Interpolation</button>
-        <button class="tab" onclick="filterTable('reconstruction', this)">Reconstruction</button>
+<div class="page">
+  <div class="hero">
+    <div>
+      <div class="hero-title">ML Benchmark Leaderboard</div>
+      <div class="hero-sub">Track state-of-the-art performance across language understanding, reasoning, and code generation benchmarks. Updated daily from published papers and official evaluations.</div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        <a class="btn btn-accent" href="#">+ Submit Results</a>
+        <a class="btn" href="#">📄 View Methodology</a>
       </div>
     </div>
+    <div class="hero-stats">
+      <div><div class="hero-stat-val">142</div><div class="hero-stat-label">Models tracked</div></div>
+      <div><div class="hero-stat-val">28</div><div class="hero-stat-label">Benchmarks</div></div>
+      <div><div class="hero-stat-val">1,340</div><div class="hero-stat-label">Papers indexed</div></div>
+    </div>
+  </div>
 
-    <div class="table-wrap">
-      <table id="leaderboardTable">
+  <div class="tabs">
+    <div class="tab active" id="tab-leaderboard" onclick="switchTab('leaderboard')">🏆 Leaderboard <span class="tab-count">142</span></div>
+    <div class="tab" id="tab-benchmarks" onclick="switchTab('benchmarks')">📊 Benchmarks <span class="tab-count">28</span></div>
+    <div class="tab" id="tab-models" onclick="switchTab('models')">🤖 Models <span class="tab-count">142</span></div>
+    <div class="tab" id="tab-papers" onclick="switchTab('papers')">📄 Papers <span class="tab-count">1,340</span></div>
+  </div>
+
+  <!-- LEADERBOARD -->
+  <div class="tab-panel active" id="panel-leaderboard">
+    <div class="leaderboard-wrap">
+      <div class="leaderboard-header">
+        <div>
+          <div class="lb-title">Overall Performance Ranking</div>
+          <div class="lb-meta">Last updated: Apr 27, 2026 · Sorted by average score</div>
+        </div>
+        <div class="metric-toggle">
+          <button class="metric-btn active">Average</button>
+          <button class="metric-btn">MMLU</button>
+          <button class="metric-btn">HumanEval</button>
+          <button class="metric-btn">GSM8K</button>
+        </div>
+      </div>
+      <div class="filter-row">
+        <span style="font-size:12px;color:var(--text-muted);font-weight:500;">Filter:</span>
+        <div class="filter-chip active" onclick="filterChip(this)">All</div>
+        <div class="filter-chip" onclick="filterChip(this)">Open Source</div>
+        <div class="filter-chip" onclick="filterChip(this)">Closed Source</div>
+        <div class="filter-chip" onclick="filterChip(this)">≤ 7B params</div>
+        <div class="filter-chip" onclick="filterChip(this)">2025–2026</div>
+      </div>
+      <table>
         <thead>
           <tr>
-            <th style="width:50px">#</th>
-            <th onclick="sortTable(1)">Method <span class="sort-arrow">↕</span></th>
-            <th onclick="sortTable(2)" class="sorted">SNR (dB) ↑ <span class="sort-arrow">↓</span></th>
-            <th onclick="sortTable(3)">SSIM ↑ <span class="sort-arrow">↕</span></th>
-            <th onclick="sortTable(4)">MSE ↓ <span class="sort-arrow">↕</span></th>
-            <th>Overall</th>
+            <th style="text-align:center;">#</th>
+            <th>Model</th>
+            <th class="sort-active">Avg ↓</th>
+            <th>MMLU</th>
+            <th>HumanEval</th>
+            <th>GSM8K</th>
+            <th>HellaSwag</th>
+            <th class="bar-cell">Bar</th>
             <th>Type</th>
-            <th>Year</th>
-            <th>Links</th>
+            <th>Paper</th>
           </tr>
         </thead>
-        <tbody id="tableBody"></tbody>
+        <tbody id="lb-body"></tbody>
       </table>
     </div>
   </div>
 
-  <!-- ===== CHARTS ===== -->
-  <div class="section" id="charts">
+  <!-- BENCHMARKS -->
+  <div class="tab-panel" id="panel-benchmarks">
     <div class="section-header">
-      <div class="section-title">
-        <div class="section-icon icon-blue">📈</div>
-        Performance Visualization
-      </div>
+      <div><div class="section-title">All Benchmarks</div><div class="section-sub">Standard evaluation suites for language models</div></div>
+      <a class="btn btn-accent" href="#">+ Add Benchmark</a>
     </div>
-
-    <div class="charts-grid">
-      <!-- SOTA Trend -->
-      <div class="chart-card full">
-        <div class="chart-title">SOTA Progress Over Time</div>
-        <div class="chart-sub">Best SNR achieved per year on the denoising benchmark</div>
-        <div class="chart-container" style="height:260px">
-          <canvas id="trendChart"></canvas>
-        </div>
-      </div>
-      <!-- Radar -->
-      <div class="chart-card">
-        <div class="chart-title">Multi-Metric Radar</div>
-        <div class="chart-sub">Top-3 methods across all indicators</div>
-        <div class="chart-container" style="height:300px">
-          <canvas id="radarChart"></canvas>
-        </div>
-      </div>
-      <!-- Bar -->
-      <div class="chart-card">
-        <div class="chart-title">SNR by Method</div>
-        <div class="chart-sub">All methods ranked by SNR · MSE shown in table (↓ better)</div>
-        <div class="chart-container" style="height:300px">
-          <canvas id="barChart"></canvas>
-        </div>
-      </div>
-    </div>
+    <div class="cards-grid" id="benchmark-cards"></div>
   </div>
 
-  <!-- ===== PAPERS ===== -->
-  <div class="section" id="papers">
+  <!-- MODELS -->
+  <div class="tab-panel" id="panel-models">
     <div class="section-header">
-      <div class="section-title">
-        <div class="section-icon icon-purple">📚</div>
-        Paper Collection
-      </div>
-      <span style="font-size:0.8rem; color:var(--text3); font-family:'DM Mono',monospace">12 papers · sorted by year</span>
+      <div><div class="section-title">Models</div><div class="section-sub">Language models with benchmark evaluations</div></div>
+      <a class="btn btn-accent" href="#">+ Add Model</a>
     </div>
-    <div class="papers-grid" id="papersGrid"></div>
+    <div class="model-list" id="model-list"></div>
   </div>
 
-  <!-- ===== SUBMIT ===== -->
-  <div id="submit">
-    <div class="submit-card">
-      <div class="submit-text">
-        <h3>Submit Your Results</h3>
-        <p>Got a new method? Add it to the leaderboard by opening a GitHub Pull Request with your results JSON file. All submissions are verified by the organizing team.</p>
-        <a href="https://github.com" class="btn btn-primary" style="margin-top:1rem">Open PR on GitHub ↗</a>
-      </div>
-      <div class="submit-steps">
-        <div class="submit-step"><div class="step-num">1</div>Fork the repository</div>
-        <div class="submit-step"><div class="step-num">2</div>Run eval on test set</div>
-        <div class="submit-step"><div class="step-num">3</div>Fill results.json template</div>
-        <div class="submit-step"><div class="step-num">4</div>Open a Pull Request</div>
-        <div class="submit-step"><div class="step-num">5</div>Await team verification</div>
-      </div>
+  <!-- PAPERS -->
+  <div class="tab-panel" id="panel-papers">
+    <div class="section-header">
+      <div><div class="section-title">Papers</div><div class="section-sub">Research papers with reproducible benchmark results</div></div>
+      <a class="btn btn-accent" href="#">+ Submit Paper</a>
     </div>
+    <div class="paper-list" id="paper-list"></div>
   </div>
-
-</div><!-- /main -->
-
-<footer>
-  <span>SeismicBench © 2025 · MIT License</span>
-  <span>Last updated: July 2025 · v1.0.0</span>
-  <a href="https://github.com" style="color:var(--text3); text-decoration:none; transition:color 0.15s" onmouseover="this.style.color='var(--accent)'" onmouseout="this.style.color='var(--text3)'">GitHub ↗</a>
-</footer>
+</div>
 
 <script>
-// ============================================================
-// DATA — Replace this with your real benchmark results
-// ============================================================
-// NOTE: mse = lower is better; snr/ssim = higher is better
-// overall = composite score (0–1), higher is better
-const MODELS = [
-  { name:"SeisDenNet",    meta:"Zhang et al.",  snr:18.4, ssim:0.921, mse:0.0031, overall:0.91, type:"dl",   year:2024, arxiv:"#", code:"#", task:"denoising" },
-  { name:"SeisTransUNet", meta:"Liu et al.",    snr:17.9, ssim:0.908, mse:0.0038, overall:0.89, type:"dl",   year:2024, arxiv:"#", code:"#", task:"interpolation" },
-  { name:"DAS-UNet",      meta:"Wang et al.",   snr:17.2, ssim:0.895, mse:0.0045, overall:0.87, type:"dl",   year:2023, arxiv:"#", code:"#", task:"denoising" },
-  { name:"FWI-Net",       meta:"Chen et al.",   snr:16.8, ssim:0.881, mse:0.0052, overall:0.85, type:"dl",   year:2023, arxiv:"#", code:"#", task:"reconstruction" },
-  { name:"AttentionSeis", meta:"Kim et al.",    snr:16.4, ssim:0.867, mse:0.0058, overall:0.83, type:"dl",   year:2023, arxiv:"#", code:"#", task:"interpolation" },
-  { name:"SeisFormer",    meta:"Park et al.",   snr:15.9, ssim:0.852, mse:0.0065, overall:0.81, type:"dl",   year:2022, arxiv:"#", code:"#", task:"denoising" },
-  { name:"f-k Filter+",   meta:"Classic",       snr:14.2, ssim:0.801, mse:0.0096, overall:0.72, type:"trad", year:2021, arxiv:"#", code:"#", task:"denoising" },
-  { name:"CNN-Interp",    meta:"Lee et al.",    snr:14.8, ssim:0.815, mse:0.0084, overall:0.75, type:"dl",   year:2022, arxiv:"#", code:"#", task:"interpolation" },
-  { name:"Curvelet-DL",   meta:"Zhao et al.",   snr:13.6, ssim:0.788, mse:0.0112, overall:0.70, type:"cls",  year:2021, arxiv:"#", code:"#", task:"reconstruction" },
-  { name:"Wavefield-Net", meta:"Torres et al.", snr:13.1, ssim:0.772, mse:0.0124, overall:0.68, type:"dl",   year:2021, arxiv:"#", code:"#", task:"reconstruction" },
-  { name:"Median Filter", meta:"Classic",       snr:11.4, ssim:0.710, mse:0.0183, overall:0.58, type:"trad", year:2020, arxiv:"#", code:"#", task:"denoising" },
-  { name:"DDAE-Seis",     meta:"Wu et al.",     snr:12.3, ssim:0.745, mse:0.0151, overall:0.63, type:"dl",   year:2020, arxiv:"#", code:"#", task:"interpolation" },
+const models = [
+  {rank:1, name:"GPT-4o", org:"OpenAI", avg:87.4, mmlu:88.7, humaneval:90.2, gsm8k:95.3, hellaswag:87.1, type:"closed", isnew:false, paper:"arxiv.org/abs/2303.08774"},
+  {rank:2, name:"Claude 3.7 Sonnet", org:"Anthropic", avg:86.9, mmlu:87.2, humaneval:89.5, gsm8k:94.8, hellaswag:86.9, type:"closed", isnew:true, paper:"anthropic.com"},
+  {rank:3, name:"Gemini 2.0 Pro", org:"Google", avg:85.8, mmlu:86.4, humaneval:88.1, gsm8k:93.7, hellaswag:85.4, type:"closed", isnew:true, paper:"arxiv.org/abs/2312.11805"},
+  {rank:4, name:"LLaMA 3 70B", org:"Meta AI", avg:84.2, mmlu:84.1, humaneval:81.3, gsm8k:91.4, hellaswag:84.2, type:"open", isnew:false, paper:"arxiv.org/abs/2407.21783"},
+  {rank:5, name:"Qwen2.5 72B", org:"Alibaba", avg:83.6, mmlu:83.5, humaneval:86.0, gsm8k:90.5, hellaswag:83.8, type:"open", isnew:false, paper:"arxiv.org/abs/2309.16609"},
+  {rank:6, name:"Mistral Large 2", org:"Mistral AI", avg:82.1, mmlu:82.3, humaneval:82.4, gsm8k:88.7, hellaswag:81.5, type:"closed", isnew:false, paper:"mistral.ai"},
+  {rank:7, name:"DeepSeek-V3", org:"DeepSeek", avg:81.7, mmlu:81.8, humaneval:84.3, gsm8k:87.3, hellaswag:80.9, type:"open", isnew:true, paper:"arxiv.org/abs/2412.19437"},
+  {rank:8, name:"Command R+", org:"Cohere", avg:79.4, mmlu:79.0, humaneval:72.1, gsm8k:85.2, hellaswag:79.3, type:"closed", isnew:false, paper:"cohere.com"},
+  {rank:9, name:"LLaMA 3 8B", org:"Meta AI", avg:74.2, mmlu:73.1, humaneval:68.4, gsm8k:79.6, hellaswag:74.2, type:"open", isnew:false, paper:"arxiv.org/abs/2407.21783"},
+  {rank:10, name:"Phi-3 Mini", org:"Microsoft", avg:71.5, mmlu:70.9, humaneval:65.3, gsm8k:78.1, hellaswag:71.3, type:"open", isnew:false, paper:"arxiv.org/abs/2404.14219"},
+];
+const benchmarks = [
+  {icon:"📚", name:"MMLU", desc:"Massive Multitask Language Understanding. 57 subjects across STEM, humanities, social sciences.", models:142, sota:"88.7%", tags:["Knowledge","Multi-domain"]},
+  {icon:"💻", name:"HumanEval", desc:"Hand-written programming problems to evaluate code synthesis capabilities of language models.", models:98, sota:"90.2%", tags:["Code","Python"]},
+  {icon:"🧮", name:"GSM8K", desc:"Grade school math word problems requiring multi-step reasoning and arithmetic.", models:131, sota:"95.3%", tags:["Math","Reasoning"]},
+  {icon:"🌀", name:"HellaSwag", desc:"Commonsense NLI benchmark for grounded inference about everyday situations.", models:127, sota:"95.6%", tags:["Commonsense","NLI"]},
+  {icon:"🎯", name:"BIG-Bench Hard", desc:"Subset of BIG-Bench tasks found to be beyond the capabilities of language models.", models:76, sota:"82.4%", tags:["Reasoning","Difficult"]},
+  {icon:"📐", name:"MATH", desc:"Competition mathematics problems across algebra, calculus, probability and more.", models:89, sota:"90.0%", tags:["Math","Competition"]},
+];
+const modelDetails = [
+  {emoji:"🟢", name:"GPT-4o", org:"OpenAI", type:"closed", desc:"OpenAI's flagship multimodal model. Accepts image, audio, and text. State-of-the-art on most benchmarks as of early 2025.", scores:{MMLU:"88.7",HumanEval:"90.2",GSM8K:"95.3"}},
+  {emoji:"🟣", name:"Claude 3.7 Sonnet", org:"Anthropic", type:"closed", desc:"Anthropic's hybrid reasoning model with extended thinking. Particularly strong on code and mathematics.", scores:{MMLU:"87.2",HumanEval:"89.5",GSM8K:"94.8"}},
+  {emoji:"🔵", name:"Gemini 2.0 Pro", org:"Google", type:"closed", desc:"Google DeepMind's latest frontier model with 1M token context and native tool use across modalities.", scores:{MMLU:"86.4",HumanEval:"88.1",GSM8K:"93.7"}},
+  {emoji:"🦙", name:"LLaMA 3 70B", org:"Meta AI", type:"open", desc:"Meta's open-source large language model, competitive with closed-source models on many benchmarks.", scores:{MMLU:"84.1",HumanEval:"81.3",GSM8K:"91.4"}},
+  {emoji:"🌊", name:"DeepSeek-V3", org:"DeepSeek", type:"open", desc:"671B parameter Mixture-of-Experts model with only 37B active params per token. Open-weight.", scores:{MMLU:"81.8",HumanEval:"84.3",GSM8K:"87.3"}},
+];
+const papers = [
+  {title:"GPT-4 Technical Report", authors:"OpenAI", year:"2023", venue:"arXiv", abstract:"We report the development of GPT-4, a large-scale, multimodal model which can accept image and text inputs and produce text outputs. Evaluated on a variety of professional and academic benchmarks, GPT-4 exhibits human-level performance on various professional and academic benchmarks.", tags:["LLM","Multimodal"], stars:"★ 18.2k", link:"https://arxiv.org/abs/2303.08774", sota:true},
+  {title:"LLaMA: Open and Efficient Foundation Language Models", authors:"Hugo Touvron et al. · Meta AI", year:"2023", venue:"arXiv", abstract:"We introduce LLaMA, a collection of foundation language models ranging from 7B to 65B parameters, trained on publicly available datasets. Our models achieve competitive performance on many NLP benchmarks.", tags:["Open Source","LLM"], stars:"★ 22.1k", link:"https://arxiv.org/abs/2302.13971", sota:false},
+  {title:"DeepSeek-V3 Technical Report", authors:"DeepSeek AI", year:"2024", venue:"arXiv", abstract:"We present DeepSeek-V3, a strong Mixture-of-Experts language model with 671B total parameters and 37B active parameters per token, achieving top-tier performance among open-source models.", tags:["MoE","Efficient","Open Source"], stars:"★ 9.4k", link:"https://arxiv.org/abs/2412.19437", sota:true},
+  {title:"Evaluating Large Language Models Trained on Code", authors:"Mark Chen et al. · OpenAI", year:"2021", venue:"arXiv", abstract:"We introduce Codex, a GPT language model fine-tuned on publicly available code from GitHub. We study its Python code-writing capabilities and introduce a new evaluation benchmark HumanEval.", tags:["Code","HumanEval"], stars:"★ 4.8k", link:"https://arxiv.org/abs/2107.03374", sota:false},
 ];
 
-const PAPERS = [
-  { title:"SeisDenNet: Deep Residual Network for Seismic Noise Attenuation", authors:"Zhang, Y., Liu, H., Wang, X.", venue:"Geophysics 2024", year:2024, snr:"18.4 dB", arxiv:"#", code:"#", tag:"denoising" },
-  { title:"Transformer-Based Seismic Data Interpolation via Self-Attention", authors:"Liu, H., Chen, K., Park, J.", venue:"IEEE TGRS 2024", year:2024, snr:"17.9 dB", arxiv:"#", code:"#", tag:"interpolation" },
-  { title:"DAS-UNet: Distributed Acoustic Sensing Denoising", authors:"Wang, F., Zhang, L., Kim, S.", venue:"JGR 2023", year:2023, snr:"17.2 dB", arxiv:"#", code:"#", tag:"denoising" },
-  { title:"Physics-Informed Neural Networks for Full-Waveform Inversion", authors:"Chen, P., Torres, R., Wu, J.", venue:"GRL 2023", year:2023, snr:"16.8 dB", arxiv:"#", code:"#", tag:"reconstruction" },
-  { title:"Attention Mechanisms for 5D Seismic Data Reconstruction", authors:"Kim, S., Lee, D., Zhao, Q.", venue:"Geophysics 2023", year:2023, snr:"16.4 dB", arxiv:"#", code:"#", tag:"interpolation" },
-  { title:"SeisFormer: Vision Transformers for Seismic Processing", authors:"Park, J., Zhang, Y., Chen, L.", venue:"IEEE TGRS 2022", year:2022, snr:"15.9 dB", arxiv:"#", code:"#", tag:"denoising" },
-];
+// Render leaderboard
+const maxAvg = Math.max(...models.map(m=>m.avg));
+const lbBody = document.getElementById('lb-body');
+models.forEach(m => {
+  const rc = m.rank<=3?'rank-'+m.rank:'';
+  const ri = m.rank===1?'🥇':m.rank===2?'🥈':m.rank===3?'🥉':m.rank;
+  const tt = m.type==='open'?'<span class="tag tag-open">Open</span>':'<span class="tag tag-closed">Closed</span>';
+  const nt = m.isnew?'<span class="tag tag-new">New</span>':'';
+  const pct = ((m.avg/maxAvg)*100).toFixed(1);
+  lbBody.innerHTML += `<tr>
+    <td class="rank-cell ${rc}">${ri}</td>
+    <td class="model-cell"><div class="model-name">${m.name}</div><div class="model-org">${m.org}</div></td>
+    <td class="score-cell ${m.rank===1?'score-best':''}">${m.avg}</td>
+    <td class="score-cell">${m.mmlu}</td>
+    <td class="score-cell">${m.humaneval}</td>
+    <td class="score-cell">${m.gsm8k}</td>
+    <td class="score-cell">${m.hellaswag}</td>
+    <td class="bar-cell"><div class="bar-bg"><div class="bar-fill" style="width:${pct}%"></div></div></td>
+    <td>${tt}${nt}</td>
+    <td><a class="paper-link" href="https://${m.paper}" target="_blank">↗ Paper</a></td>
+  </tr>`;
+});
 
-// ============================================================
-// TABLE RENDERING
-// ============================================================
-let currentSort = { col: 2, dir: -1 };
-let currentFilter = 'all';
-
-function typeTag(t) {
-  const map = { dl:'Deep Learning', trad:'Traditional', cls:'Classical' };
-  const cls = { dl:'tag-dl', trad:'tag-trad', cls:'tag-cls' };
-  return `<span class="tag ${cls[t]||'tag-dl'}">${map[t]||t}</span>`;
-}
-
-function scoreColor(v, min, max) {
-  const pct = (v - min) / (max - min);
-  if (pct > 0.7) return 'score-high';
-  if (pct > 0.4) return 'score-mid';
-  return 'score-low';
-}
-
-function renderTable() {
-  const tbody = document.getElementById('tableBody');
-  let data = currentFilter === 'all' ? [...MODELS] : MODELS.filter(m => m.task === currentFilter);
-
-  const col = currentSort.col;
-  // col 4 = MSE: lower is better, so invert sort direction for display
-  const key = [null, 'name', 'snr', 'ssim', 'mse'][col];
-  const mseCol = (col === 4);
-  data.sort((a, b) => {
-    const dir = mseCol ? -currentSort.dir : currentSort.dir;
-    return dir * (a[key] > b[key] ? -1 : 1);
-  });
-
-  const snrMin = Math.min(...data.map(m=>m.snr)), snrMax = Math.max(...data.map(m=>m.snr));
-
-  tbody.innerHTML = data.map((m, i) => {
-    const rankClass = i === 0 ? 'rank-1' : i === 1 ? 'rank-2' : i === 2 ? 'rank-3' : '';
-    const rankIcon = i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : `#${i+1}`;
-    const barPct = ((m.snr - snrMin) / (snrMax - snrMin) * 100).toFixed(1);
-    return `
-    <tr data-task="${m.task}">
-      <td><span class="rank ${rankClass}">${rankIcon}</span></td>
-      <td>
-        <div class="model-name">${m.name}</div>
-        <div class="model-meta">${m.meta}</div>
-      </td>
-      <td>
-        <div class="score-bar-wrap">
-          <span class="score-pill ${scoreColor(m.snr, snrMin, snrMax)}">${m.snr.toFixed(1)}</span>
-          <div class="score-bar"><div class="score-bar-fill" style="width:${barPct}%"></div></div>
-        </div>
-      </td>
-      <td><span class="score-pill ${scoreColor(m.ssim,0.7,1)}">${m.ssim.toFixed(3)}</span></td>
-      <td><span class="score-pill ${scoreColor(1/m.mse, 1/0.02, 1/0.003)}">${m.mse.toFixed(4)}</span></td>
-      <td>
-        <div class="score-bar-wrap">
-          <span style="font-family:'DM Mono',monospace;font-size:0.82rem;color:var(--text)">${(m.overall*100).toFixed(0)}%</span>
-          <div class="score-bar" style="min-width:50px"><div class="score-bar-fill" style="width:${(m.overall*100).toFixed(0)}%"></div></div>
-        </div>
-      </td>
-      <td>${typeTag(m.type)}</td>
-      <td style="font-family:'DM Mono',monospace;font-size:0.8rem;color:var(--text3)">${m.year}</td>
-      <td>
-        <a href="${m.arxiv}" class="paper-link">arXiv</a>
-        <a href="${m.code}"  class="paper-link">Code</a>
-      </td>
-    </tr>`;
-  }).join('');
-
-  // Animate bars
-  requestAnimationFrame(() => {
-    document.querySelectorAll('.score-bar-fill').forEach(el => {
-      const w = el.style.width; el.style.width = '0';
-      requestAnimationFrame(() => { el.style.width = w; });
-    });
-  });
-}
-
-function sortTable(col) {
-  if (currentSort.col === col) currentSort.dir *= -1;
-  else { currentSort.col = col; currentSort.dir = -1; }
-  document.querySelectorAll('th').forEach(th => th.classList.remove('sorted'));
-  document.querySelectorAll('th')[col].classList.add('sorted');
-  renderTable();
-}
-
-function filterTable(task, btn) {
-  currentFilter = task;
-  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
-  btn.classList.add('active');
-  renderTable();
-}
-
-// ============================================================
-// PAPERS RENDERING
-// ============================================================
-function renderPapers() {
-  document.getElementById('papersGrid').innerHTML = PAPERS.map(p => `
-    <div class="paper-card">
-      <div class="paper-venue">${p.venue}</div>
-      <div class="paper-title">${p.title}</div>
-      <div class="paper-authors">${p.authors}</div>
-      <div class="paper-footer">
-        <div class="paper-score">📊 Best SNR: ${p.snr}</div>
-        <div class="paper-links">
-          <a href="${p.arxiv}" class="paper-link">arXiv ↗</a>
-          <a href="${p.code}"  class="paper-link">Code ↗</a>
-        </div>
-      </div>
+// Render benchmarks
+const bc = document.getElementById('benchmark-cards');
+benchmarks.forEach(b => {
+  bc.innerHTML += `<a class="card" href="#">
+    <div class="card-top"><div class="card-icon">${b.icon}</div><span class="sota-badge">⭐ SOTA ${b.sota}</span></div>
+    <div class="card-name">${b.name}</div>
+    <div class="card-desc">${b.desc}</div>
+    <div class="card-stats">
+      <div><div class="card-stat-val">${b.models}</div><div class="card-stat-label">Models</div></div>
     </div>
-  `).join('');
+    <div class="card-tags">${b.tags.map(t=>`<span class="tag">${t}</span>`).join('')}</div>
+  </a>`;
+});
+
+// Render models
+const ml = document.getElementById('model-list');
+modelDetails.forEach(m => {
+  const tt = m.type==='open'?'<span class="tag tag-open">Open Source</span>':'<span class="tag tag-closed">Closed Source</span>';
+  ml.innerHTML += `<div class="model-card">
+    <div class="model-avatar">${m.emoji}</div>
+    <div class="model-info">
+      <div class="model-card-name">${m.name} <span style="font-weight:400;color:var(--text-muted);font-size:13px;">by ${m.org}</span></div>
+      <div class="model-card-desc">${m.desc}</div>
+      <div class="model-scores">${Object.entries(m.scores).map(([k,v])=>`<div><div class="model-score-val">${v}</div><div class="model-score-task">${k}</div></div>`).join('')}</div>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:8px;align-items:flex-end;flex-shrink:0;">${tt}<a class="btn" href="#" style="font-size:11px;">View Results</a></div>
+  </div>`;
+});
+
+// Render papers
+const pl = document.getElementById('paper-list');
+papers.forEach(p => {
+  pl.innerHTML += `<div class="paper-card">
+    <div class="paper-card-title">${p.title} ${p.sota?'<span class="sota-badge" style="vertical-align:middle;">⭐ SOTA</span>':''}</div>
+    <div class="paper-card-authors">${p.authors} · ${p.venue} ${p.year}</div>
+    <div class="paper-card-abstract">${p.abstract}</div>
+    <div class="paper-card-footer">
+      <a class="paper-link" href="${p.link}" target="_blank">↗ arXiv</a>
+      <span class="paper-meta">${p.stars}</span>
+      ${p.tags.map(t=>`<span class="tag">${t}</span>`).join('')}
+    </div>
+  </div>`;
+});
+
+function switchTab(name) {
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.querySelectorAll('.tab-panel').forEach(p=>p.classList.remove('active'));
+  document.getElementById('tab-'+name).classList.add('active');
+  document.getElementById('panel-'+name).classList.add('active');
 }
-
-// ============================================================
-// CHARTS
-// ============================================================
-Chart.defaults.color = '#8aa3c8';
-Chart.defaults.borderColor = 'rgba(100,160,255,0.08)';
-Chart.defaults.font.family = "'DM Mono', monospace";
-
-// TREND CHART
-new Chart(document.getElementById('trendChart'), {
-  type: 'line',
-  data: {
-    labels: ['2019','2020','2021','2022','2023','2024'],
-    datasets: [{
-      label: 'Best SNR (dB) ↑',
-      data: [9.2, 11.4, 14.2, 15.9, 17.2, 18.4],
-      borderColor: '#3b82f6',
-      backgroundColor: 'rgba(59,130,246,0.08)',
-      borderWidth: 2.5,
-      tension: 0.4,
-      fill: true,
-      pointBackgroundColor: '#3b82f6',
-      pointRadius: 5,
-      pointHoverRadius: 7,
-    }, {
-      label: 'Best SSIM ↑',
-      data: [0.61, 0.71, 0.80, 0.85, 0.90, 0.92],
-      borderColor: '#8b5cf6',
-      backgroundColor: 'rgba(139,92,246,0.06)',
-      borderWidth: 2,
-      tension: 0.4,
-      fill: false,
-      yAxisID: 'y2',
-      pointBackgroundColor: '#8b5cf6',
-      pointRadius: 4,
-      pointHoverRadius: 6,
-    }, {
-      label: 'Best MSE ↓ (×10⁻²)',
-      data: [2.10, 1.83, 1.12, 0.65, 0.45, 0.31],
-      borderColor: '#f59e0b',
-      backgroundColor: 'rgba(245,158,11,0.06)',
-      borderWidth: 2,
-      tension: 0.4,
-      fill: false,
-      yAxisID: 'y3',
-      borderDash: [5,3],
-      pointBackgroundColor: '#f59e0b',
-      pointRadius: 4,
-      pointHoverRadius: 6,
-    }]
-  },
-  options: {
-    responsive: true, maintainAspectRatio: false,
-    interaction: { mode: 'index', intersect: false },
-    plugins: {
-      legend: { labels: { font: { family: "'DM Sans', sans-serif", size: 12 }, padding: 20 } },
-      tooltip: { backgroundColor: '#0d1524', borderColor: 'rgba(100,160,255,0.2)', borderWidth: 1 }
-    },
-    scales: {
-      x: { grid: { color: 'rgba(100,160,255,0.06)' } },
-      y: { title: { display: true, text: 'SNR (dB)', color: '#3b82f6' }, grid: { color: 'rgba(100,160,255,0.06)' } },
-      y2: { position: 'right', title: { display: true, text: 'SSIM', color: '#8b5cf6' }, grid: { display: false }, min: 0.5, max: 1.0 },
-      y3: { position: 'right', title: { display: true, text: 'MSE ×10⁻²', color: '#f59e0b' }, grid: { display: false }, min: 0, max: 2.5, offset: true }
-    }
-  }
-});
-
-// RADAR CHART
-new Chart(document.getElementById('radarChart'), {
-  type: 'radar',
-  data: {
-    labels: ['SNR ↑', 'SSIM ↑', 'MSE ↓\n(inv.)', 'Speed ↑', 'Param↓', 'Robustness'],
-    datasets: [
-      {
-        label: 'SeisDenNet',
-        data: [95, 92, 94, 78, 70, 88],
-        borderColor: '#3b82f6', backgroundColor: 'rgba(59,130,246,0.12)',
-        borderWidth: 2, pointBackgroundColor: '#3b82f6'
-      },
-      {
-        label: 'SeisTransUNet',
-        data: [91, 88, 90, 65, 55, 85],
-        borderColor: '#8b5cf6', backgroundColor: 'rgba(139,92,246,0.10)',
-        borderWidth: 2, pointBackgroundColor: '#8b5cf6'
-      },
-      {
-        label: 'DAS-UNet',
-        data: [87, 85, 87, 82, 80, 81],
-        borderColor: '#06b6d4', backgroundColor: 'rgba(6,182,212,0.08)',
-        borderWidth: 2, pointBackgroundColor: '#06b6d4'
-      }
-    ]
-  },
-  options: {
-    responsive: true, maintainAspectRatio: false,
-    plugins: {
-      legend: { position: 'bottom', labels: { font: { family:"'DM Sans',sans-serif", size:11 }, padding: 16 } },
-      tooltip: { backgroundColor: '#0d1524', borderColor: 'rgba(100,160,255,0.2)', borderWidth: 1 }
-    },
-    scales: {
-      r: {
-        min: 50, max: 100,
-        grid: { color: 'rgba(100,160,255,0.1)' },
-        angleLines: { color: 'rgba(100,160,255,0.1)' },
-        ticks: { stepSize: 10, backdropColor: 'transparent', font: { size: 10 } },
-        pointLabels: { font: { family: "'DM Sans',sans-serif", size: 12 }, color: '#8aa3c8' }
-      }
-    }
-  }
-});
-
-// BAR CHART
-const sorted = [...MODELS].sort((a,b) => b.snr - a.snr);
-new Chart(document.getElementById('barChart'), {
-  type: 'bar',
-  data: {
-    labels: sorted.map(m => m.name),
-    datasets: [{
-      label: 'SNR (dB)',
-      data: sorted.map(m => m.snr),
-      backgroundColor: sorted.map((m, i) => {
-        const alpha = 0.4 + (0.6 * (sorted.length - i) / sorted.length);
-        return `rgba(59,130,246,${alpha.toFixed(2)})`;
-      }),
-      borderColor: sorted.map((_, i) => i < 3 ? '#3b82f6' : 'rgba(59,130,246,0.3)'),
-      borderWidth: 1,
-      borderRadius: 4,
-    }]
-  },
-  options: {
-    indexAxis: 'y',
-    responsive: true, maintainAspectRatio: false,
-    plugins: {
-      legend: { display: false },
-      tooltip: { backgroundColor: '#0d1524', borderColor: 'rgba(100,160,255,0.2)', borderWidth: 1 }
-    },
-    scales: {
-      x: { grid: { color: 'rgba(100,160,255,0.06)' }, min: 8 },
-      y: { grid: { display: false }, ticks: { font: { size: 11 } } }
-    }
-  }
-});
-
-// Init
-renderTable();
-renderPapers();
-
-// Smooth scroll
-document.querySelectorAll('a[href^="#"]').forEach(a => {
-  a.addEventListener('click', e => {
-    e.preventDefault();
-    const el = document.querySelector(a.getAttribute('href'));
-    if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+function setNavActive(el) {
+  document.querySelectorAll('.nav-links a').forEach(a=>a.classList.remove('active'));
+  el.classList.add('active');
+}
+function filterChip(el) {
+  el.closest('.filter-row').querySelectorAll('.filter-chip').forEach(c=>c.classList.remove('active'));
+  el.classList.add('active');
+}
+document.querySelectorAll('.metric-btn').forEach(btn=>{
+  btn.addEventListener('click',function(){
+    this.closest('.metric-toggle').querySelectorAll('.metric-btn').forEach(b=>b.classList.remove('active'));
+    this.classList.add('active');
   });
 });
 </script>
